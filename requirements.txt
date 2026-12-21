@@ -8,5 +8,9 @@
 #   * frida-tools  -> to drive the patched server from your host:
 #                       pip install frida-tools
 #     (provides `frida` / `frida-ps`; the patcher itself never imports frida)
+#   * zstd         -> iOS .deb packages compressed with zstd, on Python < 3.14
+#                     (3.14+ has compression.zstd built in)
+#   * usbmuxd      -> `--forward` (iOS over USB; the socket is /var/run/usbmuxd)
+#   * ssh / scp    -> copying a patched .deb / Gadget to a jailbroken iOS device
 #
 # Python: 3.7 or newer (uses `from __future__ import annotations`).
