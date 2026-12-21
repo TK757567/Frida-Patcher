@@ -1,7 +1,7 @@
 # Frida-Patcher
 
 `fridapatch.py` — harden a stock `frida-server` binary against in-APK anti-Frida
-detection, and (since 2026-12) the iOS `frida-server` **.deb** and **Frida Gadget**
+detection, and the iOS `frida-server` **.deb** and **Frida Gadget**
 against in-app checks on iOS (see [iOS](#ios)). Every patch is
 **length-preserving**: no ELF / Mach-O offset ever moves, so the binary stays
 valid without relocating a single header.
