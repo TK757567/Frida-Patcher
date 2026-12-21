@@ -2532,9 +2532,7 @@ def _print_ios_deb(plan, outpath, port, compiled_in):
     launchctl list | grep %s || sudo launchctl load %s
     # (Procursus dpkg runs extrainst_, which loads the job; plain dpkg does not)
 
-%s
-  # NOTE: -U / frida-ps -U will NOT see this server - USB mode probes 27042.
-""" % (("none  (unix socket %s)" % plan["unix"]) if plan.get("unix") else
+%s""" % (("none  (unix socket %s)" % plan["unix"]) if plan.get("unix") else
        "%d  (%s)" % (port, "compiled in" if compiled_in else "-l in the LaunchDaemon plist"),
        plan["server"], ", ".join(plan["agent"]) or "(unchanged)", plan["label"],
        "\n  (roothide: paths are relative to the jbroot)" if roothide else "",
@@ -2565,9 +2563,13 @@ def _ios_drive_block(plan, port):
                  "  ./fridapatch.py --forward %d               # or: iproxy %d %d"
                  % (port, port, port)]
         hp = "127.0.0.1:%d" % port
-    lines += ["  frida-ps -H %s%s -a" % (hp, auth),
-              "  frida -H %s%s -n <AppName>        # attach to a running app" % (hp, auth),
-              "  frida -H %s%s -f <bundle.id> -l bypass.js" % (hp, auth)]
+    cmds = [("frida-ps -H %s%s" % (hp, auth), "all processes"),
+            ("frida-ps -H %s%s -a" % (hp, auth), "running apps"),
+            ("frida-ps -H %s%s -ai" % (hp, auth), "installed apps (bundle ids for -f)"),
+            ("frida -H %s%s -n <AppName>" % (hp, auth), "attach to a running app"),
+            ("frida -H %s%s -f <bundle.id> -l bypass.js" % (hp, auth), None)]
+    width = max([46] + [len(c) + 2 for c, note in cmds if note])   # 46 = the --forward comment column
+    lines += ["  " + (c.ljust(width) + "# " + note if note else c) for c, note in cmds]
     if plan.get("token") or plan.get("origin"):
         lines.append("  # python: frida.get_device_manager().add_remote_device(%r%s%s)"
                      % (hp, ", token=%r" % plan["token"] if plan.get("token") else "",
@@ -3186,11 +3188,10 @@ def main() -> int:
 
   # 3. forward and drive
   adb forward tcp:%d tcp:%d
-  frida-ps -H 127.0.0.1:%d
+  frida-ps -H 127.0.0.1:%d                   # all processes
+  frida-ps -H 127.0.0.1:%d -a                # running apps
+  frida-ps -H 127.0.0.1:%d -ai               # installed apps (package names for -f)
   frida -H 127.0.0.1:%d -f %s -l bypass.js
-
-  # NOTE: -U / frida-ps -U will NOT see this server. USB mode probes the
-  # default port only - always use -H 127.0.0.1:%d.
 """ % (port,
        args.name, devpath,
        outpath, devpath,
@@ -3199,9 +3200,8 @@ def main() -> int:
        if port_compiled_in else "the -l flag is what moves the port",
        devpath, "" if port_compiled_in else " -l 127.0.0.1:%d" % port,
        port, port,
-       port,
-       port, args.package or "com.example.app",
-       port))
+       port, port, port,
+       port, args.package or "com.example.app"))
     return 0
 
 
