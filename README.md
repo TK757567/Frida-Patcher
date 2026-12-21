@@ -117,11 +117,11 @@ adb shell "su -c '/data/local/tmp/sysmon -D'"                        # --patch-p
 adb shell "su -c '/data/local/tmp/sysmon -l 127.0.0.1:41337 -D'"     # without --patch-port
 
 adb forward tcp:41337 tcp:41337
-frida-ps -H 127.0.0.1:41337
+frida-ps -H 127.0.0.1:41337                                          # all processes
+frida-ps -H 127.0.0.1:41337 -a                                       # running apps
+frida-ps -H 127.0.0.1:41337 -ai                                      # installed apps (package names for -f)
 frida -H 127.0.0.1:41337 -f com.example.app -l bypass.js
 ```
-
-> Connect with `-H 127.0.0.1:<port>`: `-U` only probes the default port (on iOS too).
 
 ### How it works
 
@@ -187,13 +187,17 @@ ssh -p 2222 mobile@127.0.0.1
 
 # TCP build: forward the port and attach (17.x: open the app first)
 ./fridapatch.py --forward 41337 &
-frida-ps -H 127.0.0.1:41337 -a
+frida-ps -H 127.0.0.1:41337                          # all processes
+frida-ps -H 127.0.0.1:41337 -a                       # running apps
+frida-ps -H 127.0.0.1:41337 -ai                      # installed apps (bundle ids for -f)
 frida -H 127.0.0.1:41337 -n <AppName> -l bypass.js
 # with --ws-origin / --token, add: --origin <O> --token <T>
 
 # --listen-unix build: tunnel the socket as root
 ssh -N -o ExitOnForwardFailure=yes -p 2222 -L 127.0.0.1:27042:<socket> root@127.0.0.1 &
-frida-ps -H 127.0.0.1:27042 --token <T> -a
+frida-ps -H 127.0.0.1:27042 --token <T>              # all processes
+frida-ps -H 127.0.0.1:27042 --token <T> -a           # running apps
+frida-ps -H 127.0.0.1:27042 --token <T> -ai          # installed apps (bundle ids for -f)
 ```
 
 `--listen-unix` needs a root SSH key once (rootless; on rootful use `/var/root`):
